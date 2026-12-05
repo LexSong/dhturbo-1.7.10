@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.WorldType;
 import net.minecraft.world.chunk.Chunk;
@@ -18,6 +19,8 @@ class ColumnRunsTest {
     void runsRebuildTheColumn() {
         PrivateOverworld overworld = Vanilla.overworld(20261206L, WorldType.DEFAULT);
         List<ColumnRuns.Run> runs = new ArrayList<>();
+        Block[] blocks = new Block[256];
+        byte[] metas = new byte[256];
         int columns = 0;
         int runCount = 0;
         for (int chunkX = -2; chunkX < 2; chunkX++) {
@@ -25,7 +28,8 @@ class ColumnRunsTest {
                 Chunk chunk = overworld.chunk(chunkX, chunkZ);
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
-                        ColumnRuns.of(chunk, x, z, runs);
+                        ColumnRuns.read(chunk, x, z, blocks, metas);
+                        ColumnRuns.of(blocks, metas, runs);
                         columns++;
                         runCount += runs.size();
                         // From the top down, without gaps, from the world top to the bedrock.

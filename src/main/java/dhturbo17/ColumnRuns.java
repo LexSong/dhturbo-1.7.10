@@ -30,28 +30,33 @@ public final class ColumnRuns {
 
     private ColumnRuns() {}
 
+    /** Copies the column at chunk-relative x, z into blocks and metas, 256 each, by y. */
+    public static void read(Chunk chunk, int x, int z, Block[] blocks, byte[] metas) {
+        for (int y = 0; y < 256; y++) {
+            blocks[y] = chunk.getBlock(x, y, z);
+            metas[y] = (byte) chunk.getBlockMetadata(x, y, z);
+        }
+    }
+
     /**
-     * Replaces the contents of runs with the column at chunk-relative x, z, from the top down.
+     * Replaces the contents of runs with the column in blocks and metas (by y), from the top down.
      *
      * <p>
      * DH lights a run with the light just above its top block. Sky light here only falls straight down: 15 in the open,
      * less by each block's opacity below (3 per block of water), so caves stay dark. Block light is the run's own glow
      * (lava 15); its spread to the blocks around is not drawn.
      */
-    public static void of(Chunk chunk, int x, int z, List<Run> runs) {
+    public static void of(Block[] blocks, byte[] metas, List<Run> runs) {
         runs.clear();
         int lightAbove = 15;
         int runTop = 256;
-        Block runBlock = chunk.getBlock(x, 255, z);
-        int runMeta = chunk.getBlockMetadata(x, 255, z);
+        Block runBlock = blocks[255];
+        int runMeta = metas[255];
         int runSky = lightAbove;
         for (int y = 254; y >= -1; y--) {
-            lightAbove = Math.max(
-                0,
-                lightAbove - chunk.getBlock(x, y + 1, z)
-                    .getLightOpacity());
-            Block block = y >= 0 ? chunk.getBlock(x, y, z) : null;
-            int meta = y >= 0 ? chunk.getBlockMetadata(x, y, z) : 0;
+            lightAbove = Math.max(0, lightAbove - blocks[y + 1].getLightOpacity());
+            Block block = y >= 0 ? blocks[y] : null;
+            int meta = y >= 0 ? metas[y] : 0;
             if (block != runBlock || meta != runMeta || lightAbove != runSky) {
                 runs.add(new Run(y + 1, runTop, runBlock, runMeta, runBlock.getLightValue(), runSky));
                 runTop = y + 1;

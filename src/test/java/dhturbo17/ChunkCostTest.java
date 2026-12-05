@@ -45,4 +45,33 @@ class ChunkCostTest {
         }
         System.out.println("Java " + System.getProperty("java.version"));
     }
+
+    /** What a 64 x 64 tile costs from LatticeSampler, with one biome call per tile as TurboGenerator makes it. */
+    @Test
+    void latticeTileCost() {
+        PrivateOverworld overworld = Vanilla.overworld(20261206L, WorldType.DEFAULT);
+        LatticeSampler sampler = new LatticeSampler(overworld, 20261206L);
+        Block[] blocks = new Block[256];
+        byte[] metas = new byte[256];
+        for (int pass = 0; pass < 2; pass++) {
+            for (int step : new int[] { 1, 2, 4 }) {
+                int originX = (pass * 10 + step) * 1000;
+                long t0 = System.nanoTime();
+                sampler.loadBiomes(originX, 0, 63 * step + 1);
+                long t1 = System.nanoTime();
+                for (int i = 0; i < 64; i++) {
+                    for (int j = 0; j < 64; j++) {
+                        sampler.column(originX + i * step, j * step, blocks, metas);
+                    }
+                }
+                long t2 = System.nanoTime();
+                System.out.printf(
+                    "pass %d: columns %d blocks wide, %.0f ms per 64 x 64 tile, of which biomes %.0f ms%n",
+                    pass,
+                    step * 4,
+                    (t2 - t0) / 1e6,
+                    (t1 - t0) / 1e6);
+            }
+        }
+    }
 }
