@@ -14,7 +14,9 @@ Reference sources sit next to this repo: `../distant-horizons` is DH itself, wit
 
 ## Build
 
-- `./gradlew build`. JDK 21 from `JAVA_HOME` runs Gradle, and the build downloads its own JDKs 8, 17 and 25.
+- `./gradlew build`. `gradlew` starts on the JDK in `JAVA_HOME`, which must be 17 or newer. The build downloads its own
+  JDKs: 25 for the Gradle daemon, pinned in `gradle/gradle-daemon-jvm.properties`, and 8 and 17 for the game.
+- The DH jar we compile against comes from the target modpack's mods folder; see `dependencies.gradle`.
 - Spotless fails the build on formatting. Fix it with `./gradlew spotlessApply`.
 - Do not run `./gradlew clean`. The Gradle daemon keeps `build/rfg/recompiled_minecraft-1.7.10.jar` open, so on Windows
   `clean` fails halfway.
