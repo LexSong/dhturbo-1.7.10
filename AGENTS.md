@@ -23,5 +23,12 @@ Reference sources sit next to this repo: `../distant-horizons` is DH itself, wit
 
 ## Tests
 
+- `just pregen` runs the mod in a Forge 1.7.10 dedicated server in `run/dhserver`, with only DH and UniMixins beside
+  it. `run/` is gitignored, so on a new machine set it up again: run Forge's 10.13.4.1614 installer there with
+  `--installServer`, copy DH and UniMixins from the modpack into `mods/`, and have the owner accept Mojang's EULA in
+  `eula.txt`. Its `server.properties` sets a fixed seed and `server-ip=127.0.0.1`. Read DH's stored terrain from
+  `world/data/DistantHorizons.sqlite`. Its `Mapping` column is zstd.
+- For a check only the owner can do in the game, copy the jar into the modpack's mods folder as `dhturbo17-dev.jar`
+  and ask them to test.
 - Every approximation of the game's generation gets a test that runs the game's own generator on the same seed and
   reports the agreement as a number, such as the share of columns with the exact height.
