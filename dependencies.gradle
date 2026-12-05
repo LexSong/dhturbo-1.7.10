@@ -47,4 +47,6 @@ tasks.named("test") {
     useJUnitPlatform()
     // The tests print their agreement numbers; Gradle hides test output unless told otherwise.
     testLogging { showStandardStreams = true }
+    // The game runs on Java 8, so the tests and their timings do too.
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) }
 }
