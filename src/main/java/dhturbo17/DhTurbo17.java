@@ -1,6 +1,10 @@
 package dhturbo17;
 
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.WorldChunkManager;
+import net.minecraft.world.chunk.IChunkProvider;
+import net.minecraft.world.gen.ChunkProviderGenerate;
+import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.world.gen.layer.IntCache;
 
 import org.apache.logging.log4j.LogManager;
@@ -43,8 +47,27 @@ public class DhTurbo17 {
         if (!(levelWrapper.getWrappedMcObject() instanceof WorldServer world) || world.provider.dimensionId != 0) {
             return;
         }
-        DhApiResult<Void> result = DhApi.worldGenOverrides
-            .registerWorldGeneratorOverride(levelWrapper, new FlatGenerator(levelWrapper));
+        // PrivateOverworld rebuilds vanilla's generator and biome source, so a world that uses others (a terrain mod, a
+        // modded world type) stays with DH's own generator.
+        IChunkProvider generator = ((ChunkProviderServer) world.getChunkProvider()).currentChunkProvider;
+        if (generator.getClass() != ChunkProviderGenerate.class || world.getWorldChunkManager()
+            .getClass() != WorldChunkManager.class) {
+            LOG.info(
+                "Leaving {} to Distant Horizons: its generator is {} with {}",
+                levelWrapper.getDimensionName(),
+                generator.getClass()
+                    .getName(),
+                world.getWorldChunkManager()
+                    .getClass()
+                    .getName());
+            return;
+        }
+        TurboGenerator turbo = new TurboGenerator(
+            levelWrapper,
+            world.getSeed(),
+            world.getWorldInfo()
+                .getTerrainType());
+        DhApiResult<Void> result = DhApi.worldGenOverrides.registerWorldGeneratorOverride(levelWrapper, turbo);
         if (result.success) {
             LOG.info("Generating distant terrain of {} with DH Turbo 1.7.10", levelWrapper.getDimensionName());
         } else {

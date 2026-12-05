@@ -28,7 +28,8 @@ pregen radius="32":
         if wait_for 'Done \(' 300; then
             echo "dh pregen start 0 0 0 {{ radius }}"
             log "sent pregen"
-            wait_for 'Pregen is (complete|cancelled)|Pregen failed' 1800 || true
+            # A failed tile never completes, and DH's pregen would wait for it forever.
+            wait_for 'Pregen is (complete|cancelled)|Pregen failed|Failed to generate LOD tile' 1800 || true
             log "pregen ended"
         fi
         echo "stop"

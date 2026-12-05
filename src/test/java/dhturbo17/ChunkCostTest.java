@@ -11,7 +11,7 @@ class ChunkCostTest {
 
     @Test
     void chunkCost() {
-        VanillaOverworld overworld = new VanillaOverworld(20261206L, WorldType.DEFAULT);
+        PrivateOverworld overworld = Vanilla.overworld(20261206L, WorldType.DEFAULT);
         int side = 24;
         // Warm up the JIT first; the first chunks are many times slower.
         for (int i = 0; i < 2; i++) {

@@ -21,8 +21,10 @@ class VanillaOverworldTest {
 
     @Test
     void sameChunkFromTwoGenerators() {
-        Chunk a = new VanillaOverworld(SEED, WorldType.DEFAULT).chunk(3, -5);
-        Chunk b = new VanillaOverworld(SEED, WorldType.DEFAULT).chunk(3, -5);
+        Chunk a = Vanilla.overworld(SEED, WorldType.DEFAULT)
+            .chunk(3, -5);
+        Chunk b = Vanilla.overworld(SEED, WorldType.DEFAULT)
+            .chunk(3, -5);
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 for (int y = 0; y < 256; y++) {
@@ -34,7 +36,7 @@ class VanillaOverworldTest {
 
     @Test
     void chunksLookLikeTerrain() {
-        VanillaOverworld overworld = new VanillaOverworld(SEED, WorldType.DEFAULT);
+        PrivateOverworld overworld = Vanilla.overworld(SEED, WorldType.DEFAULT);
         Map<String, Integer> topBlocks = new TreeMap<>();
         Map<String, Integer> biomes = new TreeMap<>();
         int minTop = 256;

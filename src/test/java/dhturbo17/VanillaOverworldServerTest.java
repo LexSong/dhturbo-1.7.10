@@ -33,7 +33,7 @@ class VanillaOverworldServerTest {
     private static final long SEED = 20261206L;
 
     static {
-        VanillaOverworld.bootstrap();
+        Vanilla.bootstrap();
     }
 
     /** Blocks decoration puts on the ground: the ground is the highest block that is not one of these. */
@@ -64,7 +64,7 @@ class VanillaOverworldServerTest {
     void harnessMatchesServerChunks() throws IOException {
         File[] regionFiles = REGIONS.listFiles((dir, name) -> name.endsWith(".mca"));
         assumeTrue(regionFiles != null && regionFiles.length > 0, "no test server world; run `just pregen` first");
-        VanillaOverworld overworld = new VanillaOverworld(SEED, WorldType.DEFAULT);
+        PrivateOverworld overworld = Vanilla.overworld(SEED, WorldType.DEFAULT);
         long columns = 0;
         long sameBiome = 0;
         long sameGround = 0;
