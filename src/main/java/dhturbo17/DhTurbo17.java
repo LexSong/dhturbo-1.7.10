@@ -1,6 +1,7 @@
 package dhturbo17;
 
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.gen.layer.IntCache;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -26,6 +27,8 @@ public class DhTurbo17 {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        // Ends with "(per thread, dhturbo17)" once IntCacheMixin is applied; another mod's patch could keep it out.
+        LOG.info("Vanilla IntCache: {}", IntCache.getCacheSizes());
         DhApi.events.bind(DhApiLevelLoadEvent.class, new DhApiLevelLoadEvent() {
 
             @Override
