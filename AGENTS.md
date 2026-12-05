@@ -23,6 +23,9 @@ Reference sources sit next to this repo: `../distant-horizons` is DH itself, wit
 
 ## Tests
 
+- `./gradlew test`. The vanilla reference is `src/test/java/dhturbo17/VanillaOverworld.java`: vanilla's own generator
+  run without a server. `VanillaOverworldServerTest` checks it against the test server's world, so it skips itself
+  until `just pregen` has run once.
 - `just pregen` runs the mod in a Forge 1.7.10 dedicated server in `run/dhserver`, with only DH and UniMixins beside
   it. `run/` is gitignored, so on a new machine set it up again: run Forge's 10.13.4.1614 installer there with
   `--installServer`, copy DH and UniMixins from the modpack into `mods/`, and have the owner accept Mojang's EULA in

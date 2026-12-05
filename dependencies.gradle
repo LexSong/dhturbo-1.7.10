@@ -37,4 +37,14 @@ dependencies {
     // DH publishes no 1.7.10 jar to a maven repository, so we compile against the copy in the target modpack. Only
     // its API is used, and the API references no Minecraft classes, so the obfuscated jar works for compiling.
     compileOnly(files("D:/minecraft/instances/FTB Infinity Evolved/minecraft/mods/DistantHorizons-3.4.0-1.7.10-forge.jar"))
+
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
+    // The tests print their agreement numbers; Gradle hides test output unless told otherwise.
+    testLogging { showStandardStreams = true }
 }
