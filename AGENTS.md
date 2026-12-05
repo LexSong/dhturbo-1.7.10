@@ -28,7 +28,8 @@ Reference sources sit next to this repo: `../distant-horizons` is DH itself, wit
 
 - `./gradlew test`. The vanilla reference is `PrivateOverworld`: vanilla's own generator run without a server. Tests
   that compare with decorated chunks read the test server's world through `ServerChunks`, so they skip themselves
-  until `just pregen` has run once.
+  until `just pregen` has run once. Gradle does not see that world as a test input, so after `just pregen` run
+  `./gradlew test --rerun`, or Gradle reports the old results.
 - `just pregen` runs the mod in a Forge 1.7.10 dedicated server in `run/dhserver`, with only DH and UniMixins beside
   it. `run/` is gitignored, so on a new machine set it up again: run Forge's 10.13.4.1614 installer there with
   `--installServer`, copy DH and UniMixins from the modpack into `mods/`, and have the owner accept Mojang's EULA in
