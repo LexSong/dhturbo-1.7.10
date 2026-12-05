@@ -55,12 +55,29 @@ public final class PrivateOverworld {
         }
     }
 
-    /**
-     * Sets the one field of the owner class that has the given type, even private or final; target null for a static
-     * field. Found by type, because in the game Minecraft's field names are obfuscated (World.provider is
-     * field_73011_w), while tests run with readable names.
-     */
+    /** Sets the owner class's one field of the given type, even private or final; target null for a static field. */
     public static void setField(Class<?> owner, Object target, Class<?> fieldType, Object value) {
+        try {
+            fieldOfType(owner, fieldType).set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Reads the owner class's one field of the given type, even private; target null for a static field. */
+    public static <T> T getField(Class<?> owner, Object target, Class<T> fieldType) {
+        try {
+            return fieldType.cast(fieldOfType(owner, fieldType).get(target));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Found by type, because in the game Minecraft's field names are obfuscated (World.provider is field_73011_w),
+     * while tests run with readable names.
+     */
+    private static Field fieldOfType(Class<?> owner, Class<?> fieldType) {
         Field found = null;
         for (Field field : owner.getDeclaredFields()) {
             if (field.getType() == fieldType) {
@@ -73,12 +90,8 @@ public final class PrivateOverworld {
         if (found == null) {
             throw new IllegalStateException(owner + " has no field of " + fieldType);
         }
-        try {
-            found.setAccessible(true);
-            found.set(target, value);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        found.setAccessible(true);
+        return found;
     }
 
     /**

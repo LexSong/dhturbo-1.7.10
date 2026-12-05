@@ -39,13 +39,19 @@ public final class LatticeSampler {
      */
     public static final int MAX_BIOME_SPAN = 256;
     private static final int SEA_LEVEL = 63;
+    /**
+     * A bound on the limit noise, after vanilla divides it by 512. Its 16 octaves weigh 1, 2, 4 ... 32768, 65535 in
+     * all,
+     * and improved Perlin noise stays within about 1.04; a quarter more is a margin.
+     */
+    private static final double LIMIT_BOUND = 65535.0D / 512.0D * 1.25D;
 
     private final World world;
     private final WorldChunkManager biomes;
     private final WorldType type;
-    private final NoiseGeneratorOctaves minLimitNoise;
-    private final NoiseGeneratorOctaves maxLimitNoise;
-    private final NoiseGeneratorOctaves mainNoise;
+    private final ColumnNoise minLimitNoise;
+    private final ColumnNoise maxLimitNoise;
+    private final ColumnNoise mainNoise;
     private final NoiseGeneratorPerlin stoneNoise;
     private final NoiseGeneratorOctaves depthNoise;
     /** Vanilla's weights for the 5 x 5 biomes around a corner. */
@@ -62,11 +68,11 @@ public final class LatticeSampler {
     private int gridZ;
     private int gridSpan;
     private double[] depthValues;
-    private double[] mainValues;
-    private double[] minLimitValues;
-    private double[] maxLimitValues;
     private double[] stoneValue;
     private final double[] density = new double[33];
+    private final double[] falloff = new double[33];
+    /** Levels whose sign the bound leaves open; see sampleDensity. */
+    private final boolean[] open = new boolean[33];
     /** Chunk-sized, because the biome surface code indexes a whole chunk; only one column is ever filled. */
     private final Block[] surfaceBlocks = new Block[65536];
     private final byte[] surfaceMetas = new byte[65536];
@@ -79,9 +85,13 @@ public final class LatticeSampler {
             .getTerrainType();
         // The same generators as vanilla's ChunkProviderGenerate, drawn from the seed in the same order.
         Random seedRandom = new Random(seed);
-        minLimitNoise = new NoiseGeneratorOctaves(seedRandom, 16);
-        maxLimitNoise = new NoiseGeneratorOctaves(seedRandom, 16);
-        mainNoise = new NoiseGeneratorOctaves(seedRandom, 8);
+        minLimitNoise = new ColumnNoise(new NoiseGeneratorOctaves(seedRandom, 16), 684.412D, 684.412D, 684.412D);
+        maxLimitNoise = new ColumnNoise(new NoiseGeneratorOctaves(seedRandom, 16), 684.412D, 684.412D, 684.412D);
+        mainNoise = new ColumnNoise(
+            new NoiseGeneratorOctaves(seedRandom, 8),
+            8.555150000000001D,
+            4.277575000000001D,
+            8.555150000000001D);
         stoneNoise = new NoiseGeneratorPerlin(seedRandom, 4);
         new NoiseGeneratorOctaves(seedRandom, 10); // vanilla's unused noiseGen5
         depthNoise = new NoiseGeneratorOctaves(seedRandom, 16);
@@ -172,24 +182,20 @@ public final class LatticeSampler {
         return biome;
     }
 
-    /** Computes the corner's 33 densities with vanilla's arithmetic from ChunkProviderGenerate.func_147423_a. */
+    /**
+     * Computes the corner's 33 densities with vanilla's arithmetic from ChunkProviderGenerate.func_147423_a, where the
+     * column's blocks depend on them.
+     *
+     * <p>
+     * A density is the limit noise minus a falloff that grows with the distance from the corner's base height. The
+     * noise takes nearly all the time, but it stays within LIMIT_BOUND, so a level whose falloff is beyond the bound
+     * has its sign without the noise: air above, stone below. The 8 blocks between two levels depend on the values of
+     * both, but only on their signs when the signs agree. So only the levels the bound leaves open, and their
+     * neighbours, get the noise; the others get a value of the right sign. ColumnNoise gives each level bit for bit
+     * what vanilla's full column gives it, so the blocks stay exact.
+     */
     private void sampleDensity(int latticeX, int latticeZ) {
         depthValues = depthNoise.generateNoiseOctaves(depthValues, latticeX, latticeZ, 1, 1, 200.0D, 200.0D, 0.5D);
-        mainValues = mainNoise.generateNoiseOctaves(
-            mainValues,
-            latticeX,
-            0,
-            latticeZ,
-            1,
-            33,
-            1,
-            8.555150000000001D,
-            4.277575000000001D,
-            8.555150000000001D);
-        minLimitValues = minLimitNoise
-            .generateNoiseOctaves(minLimitValues, latticeX, 0, latticeZ, 1, 33, 1, 684.412D, 684.412D, 684.412D);
-        maxLimitValues = maxLimitNoise
-            .generateNoiseOctaves(maxLimitValues, latticeX, 0, latticeZ, 1, 33, 1, 684.412D, 684.412D, 684.412D);
         float variation = 0.0F;
         float height = 0.0F;
         float weightSum = 0.0F;
@@ -240,20 +246,44 @@ public final class LatticeSampler {
         baseHeight = baseHeight * 8.5D / 8.0D;
         double base = 8.5D + baseHeight * 4.0D;
         for (int level = 0; level < 33; level++) {
-            double falloff = ((double) level - base) * 12.0D * 128.0D / 256.0D / scale;
-            if (falloff < 0.0D) {
-                falloff *= 4.0D;
+            double f = ((double) level - base) * 12.0D * 128.0D / 256.0D / scale;
+            if (f < 0.0D) {
+                f *= 4.0D;
             }
-            double minLimit = minLimitValues[level] / 512.0D;
-            double maxLimit = maxLimitValues[level] / 512.0D;
-            double blend = (mainValues[level] / 10.0D + 1.0D) / 2.0D;
-            double value = MathHelper.denormalizeClamp(minLimit, maxLimit, blend) - falloff;
-            if (level > 29) {
-                double top = (double) ((float) (level - 29) / 3.0F);
-                value = value * (1.0D - top) + -10.0D * top;
-            }
-            density[level] = value;
+            falloff[level] = f;
+            // Above level 29 vanilla blends the density toward -10, which keeps a negative one negative only.
+            boolean air = f > LIMIT_BOUND;
+            boolean stone = level <= 29 && f < -LIMIT_BOUND;
+            open[level] = !air && !stone;
         }
+        mainNoise.column(latticeX, latticeZ);
+        minLimitNoise.column(latticeX, latticeZ);
+        maxLimitNoise.column(latticeX, latticeZ);
+        for (int level = 0; level < 33; level++) {
+            boolean needed = open[level] || (level > 0 && open[level - 1]) || (level < 32 && open[level + 1]);
+            density[level] = needed ? exactDensity(level) : falloff[level] > 0.0D ? -LIMIT_BOUND : LIMIT_BOUND;
+        }
+    }
+
+    /** The density of the level from the noise, as vanilla computes it. */
+    private double exactDensity(int level) {
+        double blend = (mainNoise.at(level) / 10.0D + 1.0D) / 2.0D;
+        // denormalizeClamp returns one limit alone when the blend is outside 0 to 1, so only that one is computed.
+        double limit;
+        if (blend < 0.0D) {
+            limit = minLimitNoise.at(level) / 512.0D;
+        } else if (blend > 1.0D) {
+            limit = maxLimitNoise.at(level) / 512.0D;
+        } else {
+            limit = MathHelper
+                .denormalizeClamp(minLimitNoise.at(level) / 512.0D, maxLimitNoise.at(level) / 512.0D, blend);
+        }
+        double value = limit - falloff[level];
+        if (level > 29) {
+            double top = (double) ((float) (level - 29) / 3.0F);
+            value = value * (1.0D - top) + -10.0D * top;
+        }
+        return value;
     }
 
     /** The low-resolution biome layer, answered from the grid. */
