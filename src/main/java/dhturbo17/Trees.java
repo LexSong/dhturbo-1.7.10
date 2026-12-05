@@ -47,9 +47,8 @@ public final class Trees {
             if (biome == null || biome.theBiomeDecorator == null) {
                 continue;
             }
-            // The decorator tries treesPerChunk trees, and one more in a tenth of the chunks; below 0 it tries none.
-            int perChunk = biome.theBiomeDecorator.treesPerChunk;
-            if (perChunk < 0) {
+            double attempts = attempts(biome);
+            if (attempts <= 0) {
                 continue;
             }
             List<Stamp> stamps = new ArrayList<>();
@@ -71,9 +70,22 @@ public final class Trees {
             if (stamps.isEmpty()) {
                 failed.add(biome.biomeName);
             } else {
-                looks[biome.biomeID] = new Look(perChunk + 0.1D, stamps.toArray(new Stamp[0]));
+                looks[biome.biomeID] = new Look(attempts, stamps.toArray(new Stamp[0]));
             }
         }
+    }
+
+    /** How many trees the biome tries to grow per chunk, on average. */
+    private static double attempts(BiomeGenBase biome) {
+        // Roofed Forest and its M variant set treesPerChunk below 0 and try trees in their own decorate(): one in
+        // each cell of a 4 x 4 grid per chunk, but a huge mushroom instead in 1 of 20 cells.
+        BiomeGenBase roofed = BiomeGenBase.roofedForest;
+        if (biome == roofed || biome.biomeID == roofed.biomeID + 128) {
+            return 16 * 19 / 20.0D;
+        }
+        // The decorator tries treesPerChunk trees, and one more in a tenth of the chunks; below 0 it tries none.
+        int perChunk = biome.theBiomeDecorator.treesPerChunk;
+        return perChunk < 0 ? 0 : perChunk + 0.1D;
     }
 
     /**
