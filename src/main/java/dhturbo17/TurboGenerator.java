@@ -44,12 +44,14 @@ public class TurboGenerator implements IDhApiWorldGenerator {
 
     private final IDhApiLevelWrapper levelWrapper;
     private final ThreadLocal<Worker> workers;
+    private final Trees trees;
     /** Keyed by block id << 4 | meta. */
     private final Map<Integer, IDhApiBlockStateWrapper> blockWrappers = new ConcurrentHashMap<>();
     private final Map<Integer, IDhApiBiomeWrapper> biomeWrappers = new ConcurrentHashMap<>();
 
-    public TurboGenerator(IDhApiLevelWrapper levelWrapper, long seed, WorldType type) {
+    public TurboGenerator(IDhApiLevelWrapper levelWrapper, long seed, WorldType type, Trees trees) {
         this.levelWrapper = levelWrapper;
+        this.trees = trees;
         this.workers = ThreadLocal.withInitial(() -> new Worker(seed, type));
     }
 
@@ -116,9 +118,10 @@ public class TurboGenerator implements IDhApiWorldGenerator {
                 }
                 for (int i = blockI; i < blockI + block; i++) {
                     for (int j = blockJ; j < blockJ + block; j++) {
-                        BiomeGenBase biome = worker.sampler
-                            .column((minX + i * spacing) >> 2, (minZ + j * spacing) >> 2, worker.blocks, worker.metas);
-                        emit(worker, i, j, biome.biomeID, dataSource);
+                        int x = minX + i * spacing;
+                        int z = minZ + j * spacing;
+                        BiomeGenBase biome = worker.sampler.column(x >> 2, z >> 2, worker.blocks, worker.metas);
+                        emit(worker, i, j, x, z, biome, dataSource);
                     }
                 }
             }
@@ -138,20 +141,22 @@ public class TurboGenerator implements IDhApiWorldGenerator {
                 byte[] biomes = chunk.getBiomeArray();
                 for (int i = chunkI; i < chunkI + perChunk; i++) {
                     for (int j = chunkJ; j < chunkJ + perChunk; j++) {
-                        int x = (minX + i * spacing) & 15;
-                        int z = (minZ + j * spacing) & 15;
-                        ColumnRuns.read(chunk, x, z, worker.blocks, worker.metas);
-                        emit(worker, i, j, biomes[z << 4 | x] & 255, dataSource);
+                        int x = minX + i * spacing;
+                        int z = minZ + j * spacing;
+                        ColumnRuns.read(chunk, x & 15, z & 15, worker.blocks, worker.metas);
+                        BiomeGenBase biome = BiomeGenBase.getBiome(biomes[(z & 15) << 4 | (x & 15)] & 255);
+                        emit(worker, i, j, x, z, biome, dataSource);
                     }
                 }
             }
         }
     }
 
-    /** Writes the worker's current column to the tile's column i, j. */
-    private void emit(Worker worker, int i, int j, int biomeId, IDhApiFullDataSource dataSource) {
+    /** Adds trees to the worker's current column, at block x, z, and writes it to the tile's column i, j. */
+    private void emit(Worker worker, int i, int j, int x, int z, BiomeGenBase biome, IDhApiFullDataSource dataSource) {
+        trees.apply(x, z, biome, worker.blocks, worker.metas);
         ColumnRuns.of(worker.blocks, worker.metas, worker.runs);
-        IDhApiBiomeWrapper biome = biomeWrapper(biomeId);
+        IDhApiBiomeWrapper biomeWrapper = biomeWrapper(biome.biomeID);
         worker.points.clear();
         for (ColumnRuns.Run run : worker.runs) {
             worker.points.add(
@@ -162,7 +167,7 @@ public class TurboGenerator implements IDhApiWorldGenerator {
                     run.bottom,
                     run.top,
                     blockWrapper(run.block, run.meta),
-                    biome));
+                    biomeWrapper));
         }
         dataSource.setApiDataPointColumn(i, j, STEP, worker.points);
     }

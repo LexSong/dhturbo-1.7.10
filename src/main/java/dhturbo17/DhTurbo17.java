@@ -62,11 +62,17 @@ public class DhTurbo17 {
                     .getName());
             return;
         }
+        // DH fires this event on the server thread, where Trees must grow its samples.
+        Trees trees = new Trees(world.getSeed());
+        if (!trees.failed.isEmpty()) {
+            LOG.warn("No distant trees for biomes whose tree generators failed: {}", trees.failed);
+        }
         TurboGenerator turbo = new TurboGenerator(
             levelWrapper,
             world.getSeed(),
             world.getWorldInfo()
-                .getTerrainType());
+                .getTerrainType(),
+            trees);
         DhApiResult<Void> result = DhApi.worldGenOverrides.registerWorldGeneratorOverride(levelWrapper, turbo);
         if (result.success) {
             LOG.info("Generating distant terrain of {} with DH Turbo 1.7.10", levelWrapper.getDimensionName());
