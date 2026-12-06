@@ -16,10 +16,15 @@ newer. This is an unofficial, separate project for 1.7.10.
 The addon takes over only the vanilla overworld. A world with a modded generator or biome source, and every other
 dimension, stays with DH's own generator.
 
+## Install
+
+Download the jar from the [latest release](https://github.com/LexSong/dhturbo-1.7.10/releases/latest) and put it in your
+`mods` folder next to DH.
+
 ## Build
 
-There are no releases yet, so build the jar yourself. You need JDK 17 or newer in `JAVA_HOME`. DH publishes no 1.7.10
-jar to a maven repository, so point the build at your DH jar:
+You need JDK 17 or newer in `JAVA_HOME`. DH publishes no 1.7.10 jar to a maven repository, so point the build at your DH
+jar:
 
 ```sh
 ./gradlew build -PdhJar=/path/to/DistantHorizons-3.4.0-1.7.10-forge.jar
