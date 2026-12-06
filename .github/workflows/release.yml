@@ -1,0 +1,41 @@
+# Pushing a version tag such as 0.1.0 builds the mod and publishes the jar as a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # The build names the jar after the latest git tag, so it needs the full history.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # gradlew needs JDK 17 or newer to start; the build downloads the JDKs it compiles and tests with.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      # DH publishes no 1.7.10 jar to a maven repository. This is the same file as in the owner's modpack.
+      - name: Download Distant Horizons
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/dh.jar" \
+            https://cdn.modrinth.com/data/uCdwusMi/versions/FJI9gqs7/DistantHorizons-3.4.0-1.7.10-forge.jar
+          echo "99391ff02196192bff5721cc1928961ae3c077f0  $RUNNER_TEMP/dh.jar" | sha1sum -c
+
+      - run: ./gradlew build -PdhJar="$RUNNER_TEMP/dh.jar"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jar=$(ls build/libs/*.jar | grep -v -e '-dev\.jar$' -e '-sources\.jar$')
+          gh release create "$GITHUB_REF_NAME" $jar --generate-notes
