@@ -34,9 +34,16 @@
  * For more details, see https://docs.gradle.org/8.0.1/userguide/java_library_plugin.html#sec:java_library_configurations_graph
  */
 dependencies {
-    // DH publishes no 1.7.10 jar to a maven repository, so we compile against the copy in the target modpack. Only
-    // its API is used, and the API references no Minecraft classes, so the obfuscated jar works for compiling.
-    compileOnly(files("D:/minecraft/instances/FTB Infinity Evolved/minecraft/mods/DistantHorizons-3.4.0-1.7.10-forge.jar"))
+    // DH publishes no 1.7.10 jar to a maven repository, so we compile against a released jar on disk. Only its API is
+    // used, and the API references no Minecraft classes, so the obfuscated jar works for compiling. The default is the
+    // owner's copy in the target modpack; others pass -PdhJar=<path>.
+    def dhJar = file(providers.gradleProperty("dhJar")
+        .getOrElse("D:/minecraft/instances/FTB Infinity Evolved/minecraft/mods/DistantHorizons-3.4.0-1.7.10-forge.jar"))
+    // A missing file on the classpath would only show up later as unresolved DH classes.
+    if (!dhJar.exists()) {
+        throw new GradleException("Distant Horizons jar not found at ${dhJar}. Pass -PdhJar=<path to the DH 1.7.10 jar>.")
+    }
+    compileOnly(files(dhJar))
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
