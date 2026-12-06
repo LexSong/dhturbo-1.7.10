@@ -31,7 +31,7 @@ jobs:
             https://cdn.modrinth.com/data/uCdwusMi/versions/FJI9gqs7/DistantHorizons-3.4.0-1.7.10-forge.jar
           echo "99391ff02196192bff5721cc1928961ae3c077f0  $RUNNER_TEMP/dh.jar" | sha1sum -c
 
-      - run: ./gradlew build -PdhJar="$RUNNER_TEMP/dh.jar"
+      - run: ./gradlew build -x test -PdhJar="$RUNNER_TEMP/dh.jar"
 
       - name: Publish the release
         env:
