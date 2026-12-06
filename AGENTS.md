@@ -19,8 +19,8 @@ Reference sources sit next to this repo: `../distant-horizons` is DH itself, wit
   JDKs: 25 for the Gradle daemon, pinned in `gradle/gradle-daemon-jvm.properties`, and 8 and 17 for the game.
 - The DH jar we compile against comes from the target modpack's mods folder; see `dependencies.gradle`.
 - Spotless fails the build on formatting. Fix it with `./gradlew spotlessApply`.
-- Do not run `./gradlew clean`. The Gradle daemon keeps `build/rfg/recompiled_minecraft-1.7.10.jar` open, so on Windows
-  `clean` fails halfway.
+- Run `./gradlew --stop` before `./gradlew clean`. The Gradle daemon keeps `build/rfg/recompiled_minecraft-1.7.10.jar`
+  open, so on Windows `clean` fails halfway while a daemon runs.
 - Never look up a Minecraft field or method by name through reflection. Unit tests run with readable names, but the
   game's names are obfuscated, so such code passes the tests and fails in the game. Find the member by type, as
   `PrivateOverworld.setField` does.
