@@ -6,8 +6,8 @@ java8 := "D:/minecraft/java/java-1.8.0-openjdk-1.8.0.514.b01-1.win.jre.x86_64/bi
 # terrain it stored, so each run starts on a fresh world.
 #
 # The server generates and decorates the chunks around the world spawn when it starts, and tests read those chunks.
-# Around 0, 0 this seed has no Roofed Forest, so a first run moves the spawn to one at 4832, 224; the second start
-# decorates the chunks there too.
+# Around 0, 0 this seed has no Roofed Forest and no frozen water, so each start moves the spawn and the next start
+# decorates the chunks there too: a Roofed Forest at 4832, 224, then frozen rivers and beaches around -768, 544.
 [script('bash')]
 [doc('Build, then run DH pregen once on a fresh test-server world; logs in run/dhserver/{console,feeder}.log')]
 pregen radius="32":
@@ -31,15 +31,17 @@ pregen radius="32":
         "{{ java8 }}" -Xmx2G -jar forge-1.7.10-10.13.4.1614-1.7.10-universal.jar nogui > console.log 2>&1
         log "server exited"
     }
-    : > console.log
-    {
-        log start
-        if wait_for 'Done \(' 300; then
-            echo "setworldspawn 4832 80 224"
-            wait_for 'Set the world spawn point' 30 || true
-        fi
-        echo "stop"
-    } | serve
+    for spawn in "4832 80 224" "-768 80 544"; do
+        : > console.log
+        {
+            log "start, then spawn at $spawn"
+            if wait_for 'Done \(' 300; then
+                echo "setworldspawn $spawn"
+                wait_for 'Set the world spawn point' 30 || true
+            fi
+            echo "stop"
+        } | serve
+    done
     : > console.log
     {
         if wait_for 'Done \(' 300; then

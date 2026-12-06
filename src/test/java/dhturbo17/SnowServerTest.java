@@ -23,6 +23,10 @@ import org.junit.jupiter.api.Test;
  * <p>
  * The game lays snow while it decorates a chunk, on the blocks 8 to 23 from the chunk's corner. So a column gets its
  * snow from the chunk 8 blocks lower on both axes, and we compare only columns whose snow chunk is decorated.
+ *
+ * <p>
+ * Decoration also digs lakes, which freeze in cold biomes, at positions we cannot predict for the same reason as trees.
+ * So we compare only columns whose ground decoration left at our height.
  */
 class SnowServerTest {
 
@@ -48,6 +52,9 @@ class SnowServerTest {
                     BiomeGenBase biome = BiomeGenBase.getBiome(biomes[z << 4 | x] & 255);
                     ServerChunks.column(blocks, x, z, real);
                     ColumnRuns.read(chunk, x, z, ours, metas);
+                    if (ServerChunks.groundY(real) != ServerChunks.groundY(ours)) {
+                        continue;
+                    }
                     Snow.apply(blockX, blockZ, biome, ours, metas);
                     int realKind = kind(real);
                     int ourKind = kind(ours);
