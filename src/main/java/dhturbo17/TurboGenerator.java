@@ -152,9 +152,12 @@ public class TurboGenerator implements IDhApiWorldGenerator {
         }
     }
 
-    /** Adds trees to the worker's current column, at block x, z, and writes it to the tile's column i, j. */
+    /**
+     * Adds trees, snow and ice to the worker's current column, at block x, z, and writes it to the tile's column i, j.
+     */
     private void emit(Worker worker, int i, int j, int x, int z, BiomeGenBase biome, IDhApiFullDataSource dataSource) {
         trees.apply(x, z, biome, worker.blocks, worker.metas);
+        Snow.apply(x, z, biome, worker.blocks, worker.metas);
         ColumnRuns.of(worker.blocks, worker.metas, worker.runs);
         IDhApiBiomeWrapper biomeWrapper = biomeWrapper(biome.biomeID);
         worker.points.clear();
