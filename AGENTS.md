@@ -11,6 +11,7 @@ Reference sources sit next to this repo: `../distant-horizons` is DH itself, wit
 
 - Commit at each natural step without waiting for review. The owner decided this for this repo, so it overrides the
   global rule to wait for approval.
+- The repo is public on GitHub as `origin`. Push only when the owner asks.
 
 ## Build
 
